@@ -279,3 +279,46 @@
 .time-picker-actions button { flex:1; min-height:46px; padding:10px; border-radius:10px; font:600 .85rem inherit; font-family:inherit; cursor:pointer; }
 #reminder-time-cancel { border:1px solid var(--border); background:transparent; color:var(--muted); }
 @media (max-width:360px) { #reminder-time-dialog { padding:20px; } }
+/* Sensitive actions: native dialog provides focus trapping and mobile centering. */
+#account-auth-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 24px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+#account-auth-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+#account-auth-dialog h2 { font-size: 1.2rem; margin: 0 0 12px; }
+#account-auth-description { color: var(--muted); font-size: .9rem; line-height: 1.6; margin: 0 0 24px; }
+#account-auth-password-label { color: var(--text); font-size: .85rem; font-weight: 500; }
+#account-auth-password {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface2);
+  color: var(--text);
+  caret-color: var(--gold);
+  font: inherit;
+  font-size: 16px;
+  color-scheme: dark;
+}
+#account-auth-password:focus-visible { border-color: var(--gold); outline: 2px solid var(--gold); outline-offset: 2px; }
+#account-auth-password:disabled { opacity: .65; cursor: wait; }
+#account-auth-password:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface2) inset;
+}
+#account-auth-error { color: #ff949f; line-height: 1.5; }
+#account-auth-error:empty { display: none; }
+#account-auth-dialog .modal-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+#account-auth-dialog .modal-actions button { flex: 1 1 140px; min-height: 46px; }

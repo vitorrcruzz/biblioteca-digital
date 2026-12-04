@@ -231,6 +231,12 @@ A exportação inclui todos os registros do período selecionado, com uma aba po
 
 ## Dados e segurança
 
+Alterações de e-mail pedem confirmação da identidade e enviam um link de verificação ao novo endereço pelo Firebase. O endereço atual é mantido até a confirmação. Confira os modelos de e-mail no Firebase Authentication e teste o recebimento antes de publicar.
+
+A exclusão da conta e de todo o acervo exige autenticação realizada nos últimos cinco minutos, validada pelo servidor. A confirmação usa a senha atual ou a mesma conta Google, conforme o método de acesso. Tokens revogados e contas desativadas são rejeitados.
+
+Exclusões de conta ficam registradas em `account_deletions`, no banco de usuários, até a remoção no Firebase e a limpeza local terminarem. O acesso é bloqueado enquanto a exclusão está pendente; o servidor retoma a limpeza na inicialização e a cada minuto. Falhas persistentes aparecem no log do servidor.
+
 A API valida a autenticação antes de acessar os recursos do usuário. O UID autenticado determina qual banco SQLite será utilizado, e os dados locais ficam em `server/data/`.
 
 Chaves de serviço, credenciais de assinatura, bancos e configurações locais são ignorados pelo Git. O APK e seu arquivo de integridade são distribuídos como artefatos da release, separados do código-fonte.

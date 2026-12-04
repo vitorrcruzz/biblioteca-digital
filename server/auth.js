@@ -22,11 +22,16 @@ async function authMiddleware(req, res, next) {
   const token = authHeader.split("Bearer ")[1];
 
   try {
-    const decoded = await auth.verifyIdToken(token);
+    const decoded = await auth.verifyIdToken(token, true);
+    const { usersDb } = require('./database');
+    if (usersDb.prepare('SELECT 1 FROM account_deletions WHERE uid = ?').get(decoded.uid)) {
+      return res.status(401).json({ error: 'Esta conta está sendo excluída.' });
+    }
     req.user = {
       uid: decoded.uid,
       email: decoded.email,
       name: decoded.name || decoded.email,
+      auth_time: decoded.auth_time,
     };
     next();
   } catch (err) {

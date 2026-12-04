@@ -37,6 +37,7 @@ async function apiRequest(fullPath, options = {}) {
     const err = await res.json().catch(() => ({}));
     const error = new Error(err.error || `Erro ${res.status}`);
     error.status = res.status;
+    error.code = err.code;
     error.matches = err.matches;
     throw error;
   }

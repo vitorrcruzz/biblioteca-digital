@@ -134,7 +134,7 @@
           <label>Email</label>
           <div class="account-input-row">
             <input id="a-email" type="email" placeholder="novo@email.com" />
-            <button class="btn-save" onclick="saveEmail()">Salvar</button>
+            <button class="btn-save" id="save-email-btn" onclick="saveEmail()">Verificar novo e-mail</button>
           </div>
           <p class="account-hint">
             Ao alterar o email você precisará fazer login novamente.
@@ -285,6 +285,20 @@
   </div>
 
   <div id="toast">✔ Salvo com sucesso!</div>
+  <dialog id="account-auth-dialog" aria-labelledby="account-auth-title" aria-describedby="account-auth-description">
+    <form id="account-auth-form">
+      <h2 id="account-auth-title">Confirme sua identidade</h2>
+      <p id="account-auth-description"></p>
+      <label id="account-auth-password-label" for="account-auth-password">Senha atual
+        <input id="account-auth-password" type="password" autocomplete="current-password" required />
+      </label>
+      <p id="account-auth-error" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="account-auth-cancel">Cancelar</button>
+        <button type="submit" class="btn-save" id="account-auth-submit">Confirmar e continuar</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="reminder-time-dialog" aria-labelledby="time-picker-title">
     <form id="reminder-time-form">

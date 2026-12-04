@@ -1,12 +1,25 @@
 const express = require("express");
 const router = express.Router();
-const fs = require("fs");
 const path = require("path");
 const { getUserDb, closeUserDb, usersDb } = require("../database");
 const { auth } = require("../auth");
+const { requireRecentAuth } = require('../recent-auth');
+const deletions = require('../account-deletion').createAccountDeletion({
+  auth, usersDb, closeUserDb, dataDir: path.join(__dirname, '../data'),
+});
+const retryDeletions = () => deletions.retryPending().catch(() => {
+  console.error('Não foi possível consultar as exclusões pendentes.');
+});
+retryDeletions();
+setInterval(retryDeletions, 60000).unref();
 
 // GET /api/account — retorna dados do usuário
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
+  // Firebase is authoritative after a verified email change, including links
+  // opened on a different device. Never trust an email supplied by the client.
+  const profile = await auth.getUser(req.user.uid);
+  usersDb.prepare("UPDATE users SET email = ? WHERE uid = ?")
+    .run(profile.email || '', req.user.uid);
   const user = usersDb.prepare("SELECT * FROM users WHERE uid = ?").get(req.user.uid);
   if (!user) return res.status(404).json({ error: "Usuário não encontrado" });
   res.json(user);
@@ -26,21 +39,9 @@ router.put("/name", async (req, res) => {
     res.status(500).json({ error: "Erro ao atualizar nome." });
   }
 });
-// PUT /api/account/email — envia verificação para novo email
-router.put("/email", async (req, res) => {
-  const { email } = req.body;
-  if (!email) return res.status(400).json({ error: "Email é obrigatório" });
-
-  try {
-    await auth.updateUser(req.user.uid, { email: email.trim() });
-    usersDb.prepare("UPDATE users SET email = ? WHERE uid = ?").run(email.trim(), req.user.uid);
-    res.json({ success: true });
-  } catch (err) {
-    if (err.code === "auth/email-already-exists") {
-      return res.status(400).json({ error: "Este email já está em uso." });
-    }
-    res.status(500).json({ error: "Erro ao atualizar email." });
-  }
+// Legacy clients must reload: direct Admin SDK email changes bypass verification.
+router.put("/email", (req, res) => {
+  res.status(410).json({ error: "Recarregue a página e confirme o novo e-mail pelo link de verificação." });
 });
 
 // PUT /api/account/goal — adiciona ou atualiza meta do ano atual
@@ -57,26 +58,21 @@ router.put("/goal", (req, res) => {
 });
 
 // DELETE /api/account/books — apaga todos os livros do usuário
-router.delete("/books", (req, res) => {
+router.delete("/books", requireRecentAuth, (req, res) => {
   const db = getUserDb(req.user.uid);
-  db.prepare("DELETE FROM books").run();
-  db.prepare("DELETE FROM goals").run();
+  db.transaction(() => {
+    db.prepare("DELETE FROM books").run();
+    db.prepare("DELETE FROM goals").run();
+  })();
   res.json({ success: true });
 });
 
 // DELETE /api/account — desativa/exclui conta
-router.delete("/", async (req, res) => {
+router.delete("/", requireRecentAuth, async (req, res) => {
   const uid = req.user.uid;
   try {
-    // Remove do Firebase
-    await auth.deleteUser(uid);
-    // Remove do banco de usuários
-    usersDb.prepare("DELETE FROM users WHERE uid = ?").run(uid);
-    // Fecha a conexão cacheada e remove o banco de livros do usuário
-    closeUserDb(uid);
-    const dbPath = path.join(__dirname, "../data", `books_${uid}.db`);
-    if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
-    res.json({ success: true });
+    const complete = await deletions.request(uid);
+    res.status(complete ? 200 : 202).json({ success: true, pending: !complete });
   } catch (err) {
     console.error("Erro ao excluir conta:", err);
     res.status(500).json({ error: "Erro ao excluir conta" });

@@ -69,28 +69,25 @@ async function saveName() {
 }
 
 async function saveEmail() {
-  const email = document.getElementById("a-email").value.trim();
-  if (!email) { alert("Informe um email válido."); return; }
-
-  if (!confirm(`Deseja alterar seu email para "${email}"? Você precisará fazer login novamente.`)) return;
-
-  try {
-    await accountFetch("/email", {
-      method: "PUT",
-      body: JSON.stringify({ email }),
-    });
-    currentUserEmail = email;
-    showToast("Email atualizado! Faça login novamente.");
-    setTimeout(async () => {
-      const { auth } = await import("./firebase-core.js");
-      const { signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
-      await signOut(auth);
-      localStorage.removeItem("fb_token");
-      window.location.href = "/login.html";
-    }, 2000);
-  } catch (err) {
-    alert("Erro ao atualizar email: " + err.message);
+  const input = document.getElementById('a-email');
+  const email = input.value.trim();
+  if (!email || !input.reportValidity()) return;
+  if (email.toLowerCase() === currentUserEmail.toLowerCase()) {
+    alert('Informe um endereço diferente do e-mail atual.');
+    return;
   }
+  const button = document.getElementById('save-email-btn');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const { requestEmailChange } = await import('./account-security.js');
+    if (await requestEmailChange(email)) {
+      input.value = '';
+      alert('Verificação enviada ao novo e-mail. Abra o link para concluir a troca e entre novamente. Até lá, o endereço atual continua valendo.');
+    }
+  } catch (err) {
+    alert(err.message);
+  } finally { button.disabled = false; }
 }
 
 function renderGoalYears() {
@@ -219,7 +216,9 @@ function confirmDeleteBooks() {
     "Todos os livros e metas serão removidos permanentemente. Esta ação não pode ser desfeita.",
     async () => {
       try {
-        await accountFetch("/books", { method: "DELETE" });
+        const { confirmIdentity } = await import('./account-security.js');
+        if (!await confirmIdentity(() => accountFetch('/books', { method: 'DELETE' }),
+          'Confirme sua identidade para excluir permanentemente todos os livros e metas.')) return;
         accountGoals.clear();
         cachedYears = [];
         renderGoalYears();
@@ -238,8 +237,13 @@ function confirmDeleteAccount() {
     "Sua conta e todos os dados serão removidos permanentemente. Esta ação não pode ser desfeita.",
     async () => {
       try {
-        await accountFetch("/", { method: "DELETE" });
-        window.location.href = "/login.html";
+        const { confirmIdentity } = await import('./account-security.js');
+        let result;
+        if (!await confirmIdentity(async () => { result = await accountFetch('/', { method: 'DELETE' }); },
+          'Confirme sua identidade para excluir permanentemente sua conta e todos os dados.')) return;
+        if (result.pending) alert('Exclusão solicitada. O acesso foi encerrado e a limpeza dos dados será concluída automaticamente.');
+        const { logout } = await import('./firebase-core.js');
+        await logout();
       } catch (err) {
         alert("Erro ao excluir conta: " + err.message);
       }

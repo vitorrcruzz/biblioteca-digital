@@ -21,6 +21,10 @@ usersDb.exec(`
 // Cache de conexões abertas — evita abrir uma conexão SQLite nova a cada
 // chamada de getUserDb() (o que nunca fechava e vazava file handles).
 const dbCache = new Map(); // uid -> instância Database
+usersDb.exec(`CREATE TABLE IF NOT EXISTS account_deletions (
+  uid TEXT PRIMARY KEY,
+  requested_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
 
 // Retorna a conexão já aberta do usuário (se existir) ou cria uma nova
 function getUserDb(uid) {
