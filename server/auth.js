@@ -11,6 +11,14 @@ if (!getApps().length) {
 }
 
 const auth = getAuth();
+const rejectedTokens = new Set([
+  "auth/argument-error",
+  "auth/invalid-id-token",
+  "auth/id-token-expired",
+  "auth/id-token-revoked",
+  "auth/user-disabled",
+  "auth/user-not-found",
+]);
 
 async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -33,10 +41,16 @@ async function authMiddleware(req, res, next) {
       name: decoded.name || decoded.email,
       auth_time: decoded.auth_time,
     };
-    next();
   } catch (err) {
-    return res.status(401).json({ error: "Token inválido ou expirado" });
+    if (rejectedTokens.has(err.code)) {
+      return res.status(401).json({ error: "Sessão inválida ou expirada. Entre novamente." });
+    }
+    const code = typeof err.code === "string" && /^(?:auth\/)?[\w-]+$/.test(err.code)
+      ? err.code : "desconhecido";
+    console.error("[auth] Falha ao validar sessão:", code);
+    return res.status(503).json({ error: "Não foi possível validar a sessão agora. Tente novamente." });
   }
+  next();
 }
 
 module.exports = { authMiddleware, auth };

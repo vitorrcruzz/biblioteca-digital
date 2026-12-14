@@ -84,15 +84,37 @@ function traduzirErro(code) {
 
 async function afterLogin(user) {
   const token = await user.getIdToken();
-  await fetch("/api/auth/login", {
+  const response = await fetch("/api/auth/login", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
     },
   });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(body.error || "Não foi possível validar a sessão. Tente novamente."), {
+      code: "app/session-rejected",
+    });
+  }
   localStorage.setItem("fb_token", token);
   window.location.href = "/";
+}
+
+function showLoginError(errorElementId, error) {
+  const element = document.getElementById(errorElementId);
+  if (!element) return;
+  element.textContent = error.code === "app/session-rejected" ? error.message : traduzirErro(error.code);
+  element.style.display = "";
+}
+
+async function resumeSession(errorElementId) {
+  try {
+    await auth.authStateReady();
+    if (auth.currentUser) await afterLogin(auth.currentUser);
+  } catch (error) {
+    showLoginError(errorElementId, error);
+  }
 }
 
 // Login/cadastro com Google — compartilhado entre login.html e register.html,
@@ -125,10 +147,7 @@ async function loginWithGoogle(errorElementId) {
 
     await afterLogin(user);
   } catch (err) {
-    if (errEl) {
-      errEl.textContent = traduzirErro(err.code);
-      errEl.style.display = "";
-    }
+    showLoginError(errorElementId, err);
   }
 }
 
@@ -140,5 +159,7 @@ export {
   logout,
   traduzirErro,
   afterLogin,
+  resumeSession,
+  showLoginError,
   loginWithGoogle,
 };

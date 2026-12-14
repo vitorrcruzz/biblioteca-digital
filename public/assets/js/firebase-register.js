@@ -1,17 +1,12 @@
 import {
-  auth, traduzirErro, afterLogin, loginWithGoogle
+  auth, afterLogin, loginWithGoogle, resumeSession, showLoginError
 } from "./firebase-core.js";
 import {
   createUserWithEmailAndPassword,
   updateProfile,
-  onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    window.location.href = "/";
-  }
-});
+resumeSession("register-error");
 
 window.register = async function () {
   const name = document.getElementById("r-name").value.trim();
@@ -31,8 +26,7 @@ window.register = async function () {
     await updateProfile(user, { displayName: name });
     await afterLogin(user);
   } catch (err) {
-    errEl.textContent = traduzirErro(err.code);
-    errEl.style.display = "";
+    showLoginError("register-error", err);
   }
 };
 

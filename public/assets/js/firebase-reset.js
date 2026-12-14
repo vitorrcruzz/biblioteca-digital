@@ -1,12 +1,9 @@
-import { auth, traduzirErro } from "./firebase-core.js";
+import { auth, traduzirErro, resumeSession } from "./firebase-core.js";
 import {
   sendPasswordResetEmail,
-  onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-onAuthStateChanged(auth, (user) => {
-  if (user) window.location.href = "/";
-});
+resumeSession("reset-error");
 
 window.resetPassword = async function () {
   const email = document.getElementById("reset-email").value.trim();
